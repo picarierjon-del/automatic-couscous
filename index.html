@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pizzeria">
+  <title>Dashboard Pizzeria – iPhone</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="app-header">
+  <button class="menu-icon" id="btnMenu">&#9776;</button>
+  <h1>Dashboard Pizzeria</h1>
+  <span class="header-spacer"></span>
+</header>
+
+<!-- MENU LATERALE -->
+<nav id="sideMenu" class="side-menu">
+  <a href="#nuovo" class="menu-link">➕ Nuovo movimento</a>
+  <a href="#movimenti" class="menu-link">📜 Lista movimenti</a>
+  <a href="#riepilogo" class="menu-link">📊 Riepilogo</a>
+  <a href="#fornitori" class="menu-link">⚙️ Impostazioni / Fornitori</a>
+  <a href="#" id="btnExport" class="menu-link">⬇️ Esporta CSV</a>
+  <a href="#" id="btnClear" class="menu-link">🗑️ Svuota dati</a>
+</nav>
+
+<main class="main">
+  <!-- PANORAMICA -->
+  <section class="card" id="home">
+    <h2>Panoramica Entrate</h2>
+    <p class="saldo">€<span id="saldo">0</span></p>
+    <p class="muted">Saldo netto aggiornato dai movimenti</p>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <!-- AZIONI RAPIDE -->
+  <section class="card">
+    <h2>Azioni Rapide</h2>
+    <div class="quick-actions">
+      <a href="#nuovo" class="action-item">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M11 11V4h2v7h7v2h-7v7h-2v-7H4v-2h7z'/></svg>">
+        <span>Nuovo Movimento</span>
+      </a>
+      <a href="#movimenti" class="action-item">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z'/></svg>">
+        <span>Lista Movimenti</span>
+      </a>
+      <a href="#riepilogo" class="action-item">
+        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M3 3h2v18H3V3zm4 10h2v8H7v-8zm4-6h2v14h-2V7zm4 4h2v10h-2V11zm4-8h2v18h-2V3z'/></svg>">
+        <span>Riepilogo</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- NUOVO MOVIMENTO -->
+  <section id="nuovo" class="card">
+    <h2>Nuovo Movimento</h2>
+    <form id="movForm">
+      <label>Data <input type="date" name="data" required></label>
+      <label>Tipo
+        <select name="tipo">
+          <option value="entrata">Entrata</option>
+          <option value="uscita">Uscita</option>
+        </select>
+      </label>
+      <label>Metodo <input type="text" name="metodo"></label>
+      <label>Categoria <input type="text" name="categoria"></label>
+      <label>Fornitore (opzionale)
+        <select name="fornitore" id="fornitoreSelect"><option value="">-- Nessuno --</option></select>
+      </label>
+      <label>Descrizione <input type="text" name="descrizione"></label>
+      <label>Imponibile (€) <input type="number" name="imponibile" step="0.01" required></label>
+      <label>IVA % <input type="number" name="ivaPercent" step="0.01" value="22"></label>
+      <button type="submit">Aggiungi / Salva</button>
+    </form>
+  </section>
+
+  <!-- RIEPILOGO -->
+  <section id="riepilogo" class="card">
+    <h2>Riepilogo</h2>
+    <div class="kpi-grid">
+      <div class="kpi"><h3>Entrate</h3><div class="money ok" id="kEntrate">€0</div></div>
+      <div class="kpi"><h3>Uscite</h3><div class="money bad" id="kUscite">€0</div></div>
+      <div class="kpi"><h3>IVA Debito</h3><div class="money" id="kDebito">€0</div></div>
+      <div class="kpi"><h3>IVA Credito</h3><div class="money" id="kCredito">€0</div></div>
+    </div>
+    <h3>Report rapido</h3>
+    <select id="period">
+      <option value="W">Ultima settimana</option>
+      <option value="M">Ultimo mese</option>
+      <option value="Q">Ultimo trimestre</option>
+      <option value="Y">Ultimo anno</option>
+    </select>
+    <div class="muted" id="report"></div>
+    <h3>Scadenza IVA trimestrale</h3>
+    <div class="muted" id="ivaReminder"></div>
+  </section>
+
+  <!-- LISTA MOVIMENTI -->
+  <section id="movimenti" class="card">
+    <h2>Movimenti</h2>
+    <div class="filtri">
+      <div>
+        <button class="filtro active" data-filtro="tutti">Tutti</button>
+        <button class="filtro" data-filtro="entrata">Solo Entrate</button>
+        <button class="filtro" data-filtro="uscita">Solo Uscite</button>
+      </div>
+      <div class="supplier-filter">
+        <label>Fornitore
+          <select id="filtroFornitore"><option value="">Tutti</option></select>
+        </label>
+      </div>
+    </div>
+    <table id="tabMov">
+      <thead>
+        <tr>
+          <th>Data</th><th>Tipo</th><th>Metodo</th><th>Categoria</th>
+          <th>Fornitore</th><th>Descrizione</th><th>Totale</th><th>Azioni</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- FORNITORI -->
+  <section id="fornitori" class="card">
+    <h2>Gestione Fornitori</h2>
+    <form id="fornForm">
+      <label>Nome Fornitore <input type="text" name="nome" required></label>
+      <button type="submit">Aggiungi Fornitore</button>
+    </form>
+    <table id="tabForn">
+      <thead><tr><th>Fornitore</th><th>Azioni</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<!-- NAVBAR INFERIORE -->
+<nav class="navbar">
+  <a href="#home" class="navbar-item active">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/></svg>">
+    <span>Home</span>
+  </a>
+  <a href="#movimenti" class="navbar-item">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z'/></svg>">
+    <span>Movimenti</span>
+  </a>
+  <a href="#nuovo" class="navbar-item">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M11 11V4h2v7h7v2h-7v7h-2v-7H4v-2h7z'/></svg>">
+    <span>Aggiungi</span>
+  </a>
+  <a href="#fornitori" class="navbar-item">
+    <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='white' d='M19.14 12.94c.04-.31.06-.63.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 1h-3.8a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.53-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L.9 7.99a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L1.02 13.67a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.41 1.05.75 1.63.98l.36 2.54a.5.5 0 0 0 .5.42h3.8a.5.5 0 0 0 .5-.42l.36-2.54c.58-.23 1.13-.57 1.63-.98l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z'/></svg>">
+    <span>Impostazioni</span>
+  </a>
+</nav>
+
+<script src="script.js"></script>
+</body>
+</html>
+
